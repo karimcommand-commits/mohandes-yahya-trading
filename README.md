@@ -840,3 +840,10 @@ Implementation-head GitHub Actions run `35142189459` passed both
 `main` at checkpoint `39e83aedae4ec3b29345bb23ee121bb77e4bd8f8`. P5-005 is
 runtime accepted and merged; P5-006 remains unopened. No credential, external
 transport, TRADE permission or order endpoint is included.
+
+
+## نواة معرفة مهندس يحيى للتداول
+
+المكتبة التعليمية وسجلات الدروس والبحث محفوظة في [نواة المعرفة الموحدة](docs/knowledge/yahya-trading/README.md). ابدأ من [فهرس الذاكرة](docs/knowledge/yahya-trading/KNOWLEDGE-INDEX.md)، وراجع [قواعد المصدر والتصنيف](docs/knowledge/yahya-trading/KNOWLEDGE-CORE.md) و[سجل المصالحة](docs/knowledge/yahya-trading/RECONCILIATION-REGISTER.md) قبل الاعتماد على أي معلومة تعليمية أو نتيجة بحثية.
+
+هذه طبقة توثيقية منفصلة عن محرك YATL؛ لا تمنح صلاحية تداول ولا تغيّر قيود PAPER ONLY أو أقفال P11. وجود الملفات لا يعني أن مارد متصل بها تلقائياً.
