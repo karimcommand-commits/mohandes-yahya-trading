@@ -1,0 +1,510 @@
+{
+  "schema_version": "1.0.0",
+  "document_id": "RIE-CAND-0028-SYNTHETIC-SCENARIO-MANIFEST-v0.1",
+  "created_utc_date": "2026-12-04",
+  "status": "WORKING DESIGN ONLY — NOT FROZEN — NOT EXECUTED",
+  "candidate": "RIE-CAND-0028",
+  "model_contract_reference": "RIE-CAND-0028-YATL-ADAPTATION-DESIGN-NOTES-2026-12-04.md §§9-13",
+  "scope": {
+    "purpose": "Specify synthetic-only scenarios and an auditable test-case matrix for a fixed-K=3, zero-mean, two-asset diagonal-Gaussian HMM.",
+    "assets": [
+      "BTCUSDT",
+      "ETHUSDT"
+    ],
+    "observation": "Synchronized two-dimensional decimal log returns",
+    "intended_role": "Diagnostic only",
+    "market_data_access": false,
+    "yatl_outcome_access": false,
+    "performance_evaluation_authorized": false,
+    "protected_data_access_authorized": false,
+    "model_fitting_authorized_by_this_document": false,
+    "live_or_order_execution_authorized": false
+  },
+  "execution_policy": {
+    "execution_status": "DESIGN_ONLY",
+    "calibration_suite": {
+      "seed_rule": "For each stochastic scenario/configuration use integer seeds 100001 through 100100 inclusive.",
+      "independent_replicates_per_configuration": 100,
+      "purpose": "Choose numerical tolerances only; retain all attempted thresholds and results."
+    },
+    "locked_confirmation_suite": {
+      "seed_rule": "For each stochastic scenario/configuration use integer seeds 200001 through 200100 inclusive.",
+      "independent_replicates_per_configuration": 100,
+      "purpose": "Disjoint confirmation after code, thresholds, and protocol version are frozen."
+    },
+    "adversarial_suite": {
+      "seed_rule": "Use the exact fixed seed listed on each adversarial case; deterministic corruption fixtures must also be versioned by content hash.",
+      "purpose": "Verify explicit UNKNOWN, REJECT, or FAILURE behavior."
+    },
+    "sequence_lengths": [
+      {
+        "id": "SHORT",
+        "hours": 240,
+        "purpose": "Fast unit and deterministic checks"
+      },
+      {
+        "id": "INTERMEDIATE",
+        "hours": 8760,
+        "purpose": "Finite-sample and occupancy sensitivity"
+      },
+      {
+        "id": "FULL_WINDOW",
+        "hours": 17520,
+        "purpose": "730-calendar-day hourly-scale stress case before missing-row effects"
+      }
+    ],
+    "seed_reuse": "A seed may be reused across calibration and confirmation only as the same integer in a distinct suite namespace; generated streams must be domain-separated by suite, scenario_id, configuration_id, and seed. Prefer disjoint integer ranges as specified.",
+    "no_threshold_peeking": true,
+    "no_market_derived_generator_parameters": true
+  },
+  "scenario_matrix": [
+    {
+      "scenario_id": "SYN-01",
+      "family": "WELL_SEPARATED_K3_RECOVERY",
+      "class": "stochastic",
+      "configurations": [
+        {
+          "configuration_id": "C1",
+          "k_generator": 3,
+          "variance_pairs": [
+            [
+              0.000001,
+              0.000002
+            ],
+            [
+              0.000004,
+              0.000003
+            ],
+            [
+              0.000012,
+              0.000009
+            ]
+          ],
+          "transition_matrix": [
+            [
+              0.94,
+              0.03,
+              0.03
+            ],
+            [
+              0.04,
+              0.92,
+              0.04
+            ],
+            [
+              0.03,
+              0.03,
+              0.94
+            ]
+          ],
+          "lengths": [
+            "SHORT",
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        }
+      ],
+      "expected_outcome": "VALID for configurations whose generated states meet the frozen support and separation criteria; recover variance signatures and transition structure within predeclared synthetic-calibrated tolerances.",
+      "metrics": [
+        "variance_signature_error",
+        "transition_matrix_error",
+        "filtered_posterior_log_score",
+        "occupancy_error",
+        "convergence_rate",
+        "restart_stability"
+      ]
+    },
+    {
+      "scenario_id": "SYN-02",
+      "family": "K2_GENERATED_K3_FITTED",
+      "class": "stochastic",
+      "configurations": [
+        {
+          "configuration_id": "C1",
+          "k_generator": 2,
+          "variance_pairs": [
+            [
+              0.000002,
+              0.000003
+            ],
+            [
+              0.00001,
+              0.000008
+            ]
+          ],
+          "transition_matrix": [
+            [
+              0.95,
+              0.05
+            ],
+            [
+              0.06,
+              0.94
+            ]
+          ],
+          "fit_k": 3,
+          "lengths": [
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        }
+      ],
+      "expected_outcome": "REJECT or AMBIGUOUS/UNSUPPORTED if the fitted third state is not genuinely distinct and supported; a duplicate split of a true state must never pass as a third regime.",
+      "metrics": [
+        "distinct_state_support",
+        "pairwise_signature_distance",
+        "occupancy_error",
+        "admissibility_rate"
+      ]
+    },
+    {
+      "scenario_id": "SYN-03",
+      "family": "WEAK_SEPARATION_SWEEP",
+      "class": "stochastic",
+      "configurations": [
+        {
+          "configuration_id": "C1",
+          "separation_scale": 1,
+          "lengths": [
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        },
+        {
+          "configuration_id": "C2",
+          "separation_scale": 0.75,
+          "lengths": [
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        },
+        {
+          "configuration_id": "C3",
+          "separation_scale": 0.5,
+          "lengths": [
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        },
+        {
+          "configuration_id": "C4",
+          "separation_scale": 0.25,
+          "lengths": [
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        }
+      ],
+      "expected_outcome": "Acceptance should decline and AMBIGUOUS/REJECT outcomes should increase monotonically or near-monotonically as known emission separation is reduced, subject to sampling uncertainty; freeze the expected trend and statistical tolerance before confirmation.",
+      "metrics": [
+        "acceptance_rate_by_separation",
+        "ambiguity_rate_by_separation",
+        "rejection_rate_by_separation",
+        "posterior_score"
+      ]
+    },
+    {
+      "scenario_id": "SYN-04",
+      "family": "MIXED_BTC_ETH_RISK_SIGNATURES",
+      "class": "stochastic",
+      "configurations": [
+        {
+          "configuration_id": "C1",
+          "variance_pairs": [
+            [
+              0.000002,
+              0.000012
+            ],
+            [
+              0.000012,
+              0.000002
+            ],
+            [
+              0.000006,
+              0.000006
+            ]
+          ],
+          "lengths": [
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        }
+      ],
+      "expected_outcome": "VALID only if states are supported and separable; preserve the two-dimensional BTC/ETH signatures and describe offsetting profiles as mixed, never force a scalar low/high ordering.",
+      "metrics": [
+        "signature_recovery",
+        "canonical_alignment",
+        "semantic_label_consistency"
+      ]
+    },
+    {
+      "scenario_id": "SYN-05",
+      "family": "RARE_OR_LOW_OCCUPANCY_STATE",
+      "class": "stochastic",
+      "configurations": [
+        {
+          "configuration_id": "C1",
+          "target_state_occupancy": 0.02,
+          "lengths": [
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        },
+        {
+          "configuration_id": "C2",
+          "target_state_occupancy": 0.05,
+          "lengths": [
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        }
+      ],
+      "expected_outcome": "REJECT or AMBIGUOUS when the rare state fails the frozen effective-count or occupancy gate; do not infer support from a nominal state label.",
+      "metrics": [
+        "effective_occupancy",
+        "support_gate_result",
+        "false_acceptance_rate"
+      ]
+    },
+    {
+      "scenario_id": "SYN-06",
+      "family": "TRANSITION_MATRIX_DEGENERACY",
+      "class": "adversarial",
+      "cases": [
+        {
+          "case_id": "A",
+          "seed": 61001,
+          "fixture": "near_absorbing_state",
+          "expected_status": "REJECT"
+        },
+        {
+          "case_id": "B",
+          "seed": 61002,
+          "fixture": "near_identical_transition_rows",
+          "expected_status": "REJECT"
+        },
+        {
+          "case_id": "C",
+          "seed": 61003,
+          "fixture": "ill_conditioned_transition_matrix",
+          "expected_status": "MODEL_FAILURE"
+        }
+      ],
+      "expected_outcome": "Every declared degenerate/ill-conditioned fixture is rejected or marked MODEL_FAILURE under the frozen conditioning rule; no silent regularization into VALID.",
+      "metrics": [
+        "transition_condition_number",
+        "rank_or_singular_value_diagnostic",
+        "failure_classification"
+      ]
+    },
+    {
+      "scenario_id": "SYN-07",
+      "family": "NUMERICAL_PATHOLOGY_AND_COVARIANCE_FLOOR",
+      "class": "adversarial",
+      "cases": [
+        {
+          "case_id": "A",
+          "seed": 71001,
+          "fixture": "zero_or_nonfinite_pooled_variance",
+          "expected_status": "MODEL_FAILURE"
+        },
+        {
+          "case_id": "B",
+          "seed": 71002,
+          "fixture": "persistent_covariance_floor_activation",
+          "expected_status": "REJECT"
+        },
+        {
+          "case_id": "C",
+          "seed": 71003,
+          "fixture": "nonfinite_observation",
+          "expected_status": "UNKNOWN"
+        },
+        {
+          "case_id": "D",
+          "seed": 71004,
+          "fixture": "extreme_finite_observations",
+          "expected_status": "VALID_OR_REJECT_ONLY_BY_FROZEN_NUMERICAL_GATES"
+        }
+      ],
+      "expected_outcome": "No non-finite or degenerate fit may emit VALID; persistent floor domination is inadmissible; extreme finite inputs follow the frozen numerical policy without ad hoc clipping.",
+      "metrics": [
+        "covariance_floor_activation",
+        "finite_parameter_checks",
+        "likelihood_monotonicity",
+        "failure_classification"
+      ]
+    },
+    {
+      "scenario_id": "SYN-08",
+      "family": "REGIME_TRANSITION_AND_FILTER_DELAY",
+      "class": "stochastic",
+      "configurations": [
+        {
+          "configuration_id": "C1",
+          "transition_shape": "abrupt",
+          "transition_hours": [
+            200,
+            500
+          ],
+          "lengths": [
+            "INTERMEDIATE"
+          ]
+        },
+        {
+          "configuration_id": "C2",
+          "transition_shape": "gradual",
+          "transition_hours": [
+            200,
+            500
+          ],
+          "lengths": [
+            "INTERMEDIATE"
+          ]
+        }
+      ],
+      "expected_outcome": "Filtered output remains causal; report detection delay median, upper quantiles, and failure-to-detect rate using a predeclared posterior/persistence rule. No future observations may advance detection.",
+      "metrics": [
+        "recognition_delay_median",
+        "recognition_delay_upper_quantiles",
+        "failure_to_detect_rate",
+        "prefix_invariance"
+      ]
+    },
+    {
+      "scenario_id": "SYN-09",
+      "family": "MISSING_CORRUPTED_AND_LATE_FEED",
+      "class": "adversarial",
+      "cases": [
+        {
+          "case_id": "A",
+          "seed": 91001,
+          "fixture": "dropped_bar",
+          "expected_status": "UNKNOWN"
+        },
+        {
+          "case_id": "B",
+          "seed": 91002,
+          "fixture": "duplicate_timestamp",
+          "expected_status": "UNKNOWN"
+        },
+        {
+          "case_id": "C",
+          "seed": 91003,
+          "fixture": "stale_or_nonfinal_candle",
+          "expected_status": "UNKNOWN"
+        },
+        {
+          "case_id": "D",
+          "seed": 91004,
+          "fixture": "out_of_order_timestamp",
+          "expected_status": "UNKNOWN"
+        },
+        {
+          "case_id": "E",
+          "seed": 91005,
+          "fixture": "late_corrected_historical_candle",
+          "expected_status": "UNKNOWN_UNTIL_REBUILD"
+        }
+      ],
+      "expected_outcome": "Invalidate the exact affected interval; emit no VALID output until canonical input integrity is restored and filter/model state is rebuilt under the frozen recovery rule; never forward-fill or silently revise.",
+      "metrics": [
+        "invalidated_interval_accuracy",
+        "false_valid_count",
+        "recovery_rebuild_parity"
+      ]
+    },
+    {
+      "scenario_id": "SYN-10",
+      "family": "LABEL_PERMUTATION_AND_RESTART_STABILITY",
+      "class": "stochastic",
+      "configurations": [
+        {
+          "configuration_id": "C1",
+          "permutation_count": 6,
+          "lengths": [
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        },
+        {
+          "configuration_id": "C2",
+          "restart_initialization_order_permuted": true,
+          "lengths": [
+            "INTERMEDIATE",
+            "FULL_WINDOW"
+          ]
+        }
+      ],
+      "expected_outcome": "After training-only alignment, equivalent label permutations produce equivalent signatures, transition matrices, and filtered posterior columns; tied but materially inconsistent admissible restarts yield RESTART_UNSTABLE.",
+      "metrics": [
+        "permutation_equivalence_error",
+        "restart_signature_spread",
+        "restart_transition_spread",
+        "restart_unstable_rate"
+      ]
+    }
+  ],
+  "cross_cutting_test_cases": [
+    {
+      "test_id": "X-01",
+      "name": "Prefix invariance",
+      "expected": "Posterior at t from prefix equals posterior at t from full sequence with identical frozen parameters and initial filter state within frozen tolerance."
+    },
+    {
+      "test_id": "X-02",
+      "name": "Deterministic replay",
+      "expected": "Same version, input, seed, and pinned environment reproduce parameters and filtered outputs within frozen tolerance."
+    },
+    {
+      "test_id": "X-03",
+      "name": "Training-only canonicalization",
+      "expected": "No validation, test, future, or market-outcome information affects state alignment."
+    },
+    {
+      "test_id": "X-04",
+      "name": "Serialization parity",
+      "expected": "Serialize/reload preserves model metadata and filtered output within frozen tolerance."
+    },
+    {
+      "test_id": "X-05",
+      "name": "No-lookahead",
+      "expected": "Changing observations strictly after t cannot change the filtered posterior already emitted at t."
+    }
+  ],
+  "required_report_fields": [
+    "manifest_version_and_hash",
+    "generator_implementation_version_and_hash",
+    "model_implementation_version_and_hash",
+    "suite_namespace",
+    "scenario_id_and_configuration_id",
+    "seed_and_replicate_index",
+    "sequence_length_and_valid_row_count",
+    "expected_and_observed_status",
+    "parameter_and_posterior_error_distributions",
+    "occupancy_and_separation_diagnostics",
+    "convergence_and_restart_statistics",
+    "covariance_and_transition_floor_activity",
+    "prefix_and_permutation_results",
+    "recognition_delay_distribution_when_applicable",
+    "all_failures_and_exclusions"
+  ],
+  "freeze_gates": [
+    "Review and approve the synthetic generator equations and parameter envelope.",
+    "Pin the exact random-number generator, stream derivation, and software environment.",
+    "Resolve all provisional HMM estimation details in the design note.",
+    "Calibrate thresholds on calibration seeds only and record all attempts.",
+    "Freeze code, thresholds, manifest hash, and confirmation seed namespace before locked confirmation.",
+    "Do not access YATL market data, candidate outcomes, protected datasets, or performance metrics as part of this protocol."
+  ],
+  "unresolved_before_freeze": [
+    "Exact synthetic random-number generator and domain-separation algorithm.",
+    "Exact state-occupancy, pairwise-separation, and duplicate-state thresholds.",
+    "Exact transition-conditioning metric and numerical cutoff.",
+    "Exact likelihood tie band, restart agreement tolerances, and covariance-floor persistence definition.",
+    "Exact posterior score and parameter-recovery tolerances.",
+    "Exact detection posterior/persistence rule and acceptable delay reporting quantiles.",
+    "Whether the proposed synthetic variance grid adequately spans a documented data-independent design envelope."
+  ],
+  "final_disclaimer": "This is a design manifest only. Seeds and expected outcomes are predeclared examples for a future synthetic-only protocol; no generator, HMM, software test, market data query, or performance evaluation has been run."
+}
